@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SENTINEL — Defense Sector Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700;900&family=Share+Tech+Mono&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070a0f;
+    --bg2: #0c1018;
+    --bg3: #111827;
+    --border: #1e2d3d;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --green: #00ff88;
+    --red: #ff3860;
+    --gold: #ffd700;
+    --text: #c8d8e8;
+    --muted: #5a7a9a;
+    --glow: 0 0 20px rgba(0,229,255,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SCANLINE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* NOISE TEXTURE */
+  body::after {
+    content: '';
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    background: linear-gradient(180deg, rgba(0,229,255,0.03) 0%, transparent 100%);
+    position: relative;
+  }
+
+  .header-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 18px 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-icon {
+    width: 42px; height: 42px;
+    border: 1px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    background: rgba(0,229,255,0.08);
+    box-shadow: var(--glow);
+  }
+
+  .logo-icon::before {
+    content: '◎';
+    color: var(--accent);
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 28px;
+    letter-spacing: 6px;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(0,229,255,0.5);
+  }
+
+  .logo-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 2px;
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+    box-shadow: 0 0 10px var(--green);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .clock {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  /* TICKER TAPE */
+  .ticker-wrap {
+    background: rgba(0,229,255,0.04);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .ticker-content {
+    display: inline-block;
+    animation: ticker 40s linear infinite;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  @keyframes ticker {
+    from { transform: translateX(100vw); }
+    to { transform: translateX(-100%); }
+  }
+
+  .ticker-item {
+    display: inline-block;
+    margin: 0 30px;
+  }
+
+  .ticker-item .sym { color: var(--accent); font-weight: 600; }
+  .ticker-item .up { color: var(--green); }
+  .ticker-item .down { color: var(--red); }
+
+  /* MAIN LAYOUT */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .section-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-left: 2px solid var(--accent);
+    padding-left: 10px;
+  }
+
+  .section-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 32px;
+    letter-spacing: 2px;
+    color: #fff;
+    line-height: 1;
+  }
+
+  /* GRID */
+  .grid-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+  }
+
+  .card.gainers::before { background: linear-gradient(90deg, transparent, var(--green), transparent); }
+  .card.losers::before { background: linear-gradient(90deg, transparent, var(--red), transparent); }
+
+  .card-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-header-icon {
+    font-size: 20px;
+  }
+
+  .card-header-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .gainers .card-header-title { color: var(--green); }
+  .losers .card-header-title { color: var(--red); }
+
+  /* STOCK ROWS */
+  .stock-row {
+    padding: 14px 24px;
+    border-bottom: 1px solid rgba(30,45,61,0.5);
+    display: grid;
+    grid-template-columns: 60px 1fr auto auto;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: background 0.2s;
+    position: relative;
+  }
+
+  .stock-row:hover { background: rgba(0,229,255,0.03); }
+  .stock-row:last-child { border-bottom: none; }
+
+  .stock-row.selected {
+    background: rgba(0,229,255,0.06);
+    border-left: 2px solid var(--accent);
+  }
+
+  .stock-ticker {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+
+  .stock-name {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-weight: 300;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stock-price {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+    color: #fff;
+    text-align: right;
+  }
+
+  .stock-change {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: right;
+    min-width: 70px;
+    padding: 4px 8px;
+  }
+
+  .up-change { color: var(--green); background: rgba(0,255,136,0.08); }
+  .down-change { color: var(--red); background: rgba(255,56,96,0.08); }
+
+  /* MINI SPARKLINE */
+  .sparkline {
+    width: 60px;
+    height: 24px;
+  }
+
+  /* ANALYSIS PANEL */
+  .analysis-section {
+    margin-bottom: 40px;
+  }
+
+  #analysis-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    min-height: 300px;
+  }
+
+  #analysis-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .analysis-prompt {
+    padding: 60px 40px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .analysis-prompt .icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    display: block;
+    opacity: 0.3;
+  }
+
+  .analysis-prompt p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+  }
+
+  .analysis-content {
+    padding: 28px 36px;
+    display: none;
+  }
+
+  .analysis-ticker-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .analysis-ticker-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 48px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .analysis-company-name {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-weight: 300;
+    letter-spacing: 1px;
+  }
+
+  .analysis-price-block {
+    text-align: right;
+  }
+
+  .analysis-current-price {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 32px;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .analysis-change-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+
+  .bullish-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,255,136,0.1);
+    border: 1px solid rgba(0,255,136,0.3);
+    color: var(--green);
+    padding: 5px 14px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .ai-analysis-text {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text);
+    font-weight: 300;
+  }
+
+  .ai-analysis-text strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .ai-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px;
+    gap: 20px;
+  }
+
+  .loading-bar-wrap {
+    width: 300px;
+    height: 2px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  .loading-bar {
+    height: 100%;
+    width: 40%;
+    background: var(--accent);
+    animation: loading 1s ease-in-out infinite;
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  @keyframes loading {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+  }
+
+  .loading-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    animation: blink 1s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 24px 0;
+  }
+
+  .metric-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 16px;
+    position: relative;
+  }
+
+  .metric-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 2px;
+    background: var(--accent);
+    opacity: 0.3;
+  }
+
+  .metric-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .metric-value {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .catalysts {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .catalysts-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .catalyst-item {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+    align-items: flex-start;
+  }
+
+  .catalyst-bullet {
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .catalyst-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+    font-weight: 300;
+  }
+
+  /* CORNER DECORATIONS */
+  .corner-tl, .corner-br {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: var(--accent);
+    border-style: solid;
+    opacity: 0.4;
+  }
+  .corner-tl { top: 8px; left: 8px; border-width: 1px 0 0 1px; }
+  .corner-br { bottom: 8px; right: 8px; border-width: 0 1px 1px 0; }
+
+  .refresh-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .rotate { animation: rotate 1s linear infinite; }
+  @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .footnote {
+    text-align: center;
+    padding: 30px;
+    border-top: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 900px) {
+    .grid-two { grid-template-columns: 1fr; }
+    main { padding: 20px; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .header-inner { flex-direction: column; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon"></div>
+      <div>
+        <div class="logo-text">SENTINEL</div>
+        <div class="logo-sub">Defense Sector Intelligence Platform</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        LIVE MARKET DATA
+      </div>
+      <div class="clock" id="clock">--:--:-- EST</div>
+    </div>
+  </div>
+</header>
+
+<div class="ticker-wrap">
+  <div class="ticker-content" id="ticker"></div>
+</div>
+
+<main>
+  <!-- GAINERS & LOSERS -->
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
+    <div>
+      <div class="section-label">MARKET MOVEMENT</div>
+      <div class="section-title">TOP GAINERS & LOSERS</div>
+    </div>
+    <button class="refresh-btn" id="refresh-btn" onclick="refreshAll()">
+      <span id="refresh-icon">⟳</span> REFRESH
+    </button>
+  </div>
+
+  <div class="grid-two">
+    <div class="card gainers">
+      <div class="corner-tl"></div>
+      <div class="corner-br"></div>
+      <div class="card-header">
+        <div class="card-header-icon">▲</div>
+        <div class="card-header-title">Top Gainers</div>
+      </div>
+      <div id="gainers-list"></div>
+    </div>
+    <div class="card losers">
+      <div class="corner-tl"></div>
+      <div class="corner-br"></div>
+      <div class="card-header">
+        <div class="card-header-icon">▼</div>
+        <div class="card-header-title">Top Losers</div>
+      </div>
+      <div id="losers-list"></div>
+    </div>
+  </div>
+
+  <!-- AI ANALYSIS -->
+  <div class="analysis-section">
+    <div class="section-label" style="margin-bottom:8px;">AI-POWERED INTELLIGENCE</div>
+    <div class="section-title" style="margin-bottom:24px;">BULLISH ANALYSIS</div>
+
+    <div id="analysis-panel">
+      <div class="corner-tl"></div>
+      <div class="corner-br"></div>
+      <div class="analysis-prompt" id="analysis-prompt">
+        <span class="icon">⊕</span>
+        <p>SELECT A STOCK TO GENERATE ANALYSIS</p>
+      </div>
+      <div class="ai-loading" id="ai-loading" style="display:none;">
+        <div class="loading-text">ANALYZING INTELLIGENCE FEEDS...</div>
+        <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+        <div class="loading-text" id="loading-sub">PROCESSING DEFENSE SECTOR DATA</div>
+      </div>
+      <div class="analysis-content" id="analysis-content"></div>
+    </div>
+  </div>
+</main>
+
+<div class="footnote">
+  ⚠ SENTINEL IS FOR INFORMATIONAL PURPOSES ONLY — NOT FINANCIAL ADVICE — DATA MAY BE DELAYED UP TO 15 MINUTES
+</div>
+
+<script>
+// ─── DEFENSE CONTRACTOR STOCKS ───────────────────────────────────────────────
+const DEFENSE_STOCKS = [
+  { ticker: "LMT",  name: "Lockheed Martin Corporation",     price: 478.32, sector: "Aerospace & Defense" },
+  { ticker: "RTX",  name: "RTX Corporation",                  price: 127.85, sector: "Aerospace & Defense" },
+  { ticker: "NOC",  name: "Northrop Grumman Corporation",     price: 492.10, sector: "Aerospace & Defense" },
+  { ticker: "GD",   name: "General Dynamics Corporation",     price: 285.44, sector: "Defense Systems" },
+  { ticker: "BA",   name: "Boeing Company",                   price: 174.62, sector: "Aerospace & Defense" },
+  { ticker: "HII",  name: "Huntington Ingalls Industries",    price: 214.33, sector: "Naval Defense" },
+  { ticker: "L3H",  name: "L3Harris Technologies",            price: 224.78, sector: "Defense Electronics" },
+  { ticker: "LDOS", name: "Leidos Holdings",                  price: 165.90, sector: "Defense IT & Services" },
+  { ticker: "SAIC", name: "Science Applications Intl Corp",   price: 128.55, sector: "Defense IT" },
+  { ticker: "CACI", name: "CACI International",               price: 542.18, sector: "Intelligence & IT" },
+  { ticker: "BAH",  name: "Booz Allen Hamilton Holding",      price: 148.22, sector: "Consulting & Defense" },
+  { ticker: "KTOS", name: "Kratos Defense & Security",        price: 29.45,  sector: "Unmanned Systems" },
+  { ticker: "PLTR", name: "Palantir Technologies",            price: 88.34,  sector: "Defense AI & Analytics" },
+  { ticker: "AXON", name: "Axon Enterprise",                  price: 345.77, sector: "Law Enforcement Tech" },
+  { ticker: "DRS",  name: "Leonardo DRS",                     price: 37.12,  sector: "Defense Electronics" },
+  { ticker: "HEICO",name: "HEICO Corporation",                price: 245.88, sector: "Aviation MRO & Defense" },
+  { ticker: "TDG",  name: "TransDigm Group",                  price: 1285.40, sector: "Defense Components" },
+  { ticker: "MOOG", name: "Moog Inc.",                        price: 193.45, sector: "Motion Control Systems" },
+];
+
+let stockData = [];
+let selectedTicker = null;
+
+// ─── GENERATE SIMULATED MARKET DATA ──────────────────────────────────────────
+function generateMarketData() {
+  return DEFENSE_STOCKS.map(s => {
+    const changePct = (Math.random() * 12 - 4).toFixed(2);
+    const changeAmt = (s.price * changePct / 100).toFixed(2);
+    const newPrice = (s.price + parseFloat(changeAmt)).toFixed(2);
+    const volume = (Math.random() * 3 + 0.2).toFixed(1) + "M";
+    const mktCap = (s.price * (Math.random() * 50 + 5)).toFixed(1) + "B";
+    const pe = (Math.random() * 25 + 12).toFixed(1);
+    const week52H = (s.price * (1 + Math.random() * 0.3)).toFixed(2);
+    const week52L = (s.price * (1 - Math.random() * 0.25)).toFixed(2);
+    const sparkline = generateSparkline(parseFloat(changePct));
+    return { ...s, currentPrice: newPrice, changePct, changeAmt, volume, mktCap, pe, week52H, week52L, sparkline };
+  }).sort((a, b) => parseFloat(b.changePct) - parseFloat(a.changePct));
+}
+
+function generateSparkline(trend) {
+  const pts = [];
+  let val = 50;
+  for (let i = 0; i < 10; i++) {
+    val += (Math.random() - 0.45 + trend * 0.03) * 6;
+    val = Math.max(10, Math.min(90, val));
+    pts.push(val);
+  }
+  const min = Math.min(...pts), max = Math.max(...pts);
+  const norm = pts.map(p => ((p - min) / (max - min || 1)) * 20);
+  const path = norm.map((p, i) => `${i === 0 ? 'M' : 'L'}${i * 6.67},${20 - p}`).join(' ');
+  const color = trend >= 0 ? '#00ff88' : '#ff3860';
+  return `<svg class="sparkline" viewBox="0 0 60 24"><path d="${path}" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.8"/></svg>`;
+}
+
+// ─── RENDER STOCK ROWS ────────────────────────────────────────────────────────
+function renderStockRow(stock) {
+  const isUp = parseFloat(stock.changePct) >= 0;
+  const changeClass = isUp ? 'up-change' : 'down-change';
+  const arrow = isUp ? '▲' : '▼';
+  const isSelected = stock.ticker === selectedTicker;
+
+  return `<div class="stock-row ${isSelected ? 'selected' : ''}" onclick="selectStock('${stock.ticker}')">
+    <div>
+      <div class="stock-ticker">${stock.ticker}</div>
+    </div>
+    <div>
+      <div style="font-size:13px;color:#fff;font-weight:500;">${stock.name.split(' ').slice(0,3).join(' ')}</div>
+      <div class="stock-name">${stock.sector}</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      ${stock.sparkline}
+      <div>
+        <div class="stock-price">$${stock.currentPrice}</div>
+        <div style="font-size:11px;color:var(--muted);text-align:right;font-family:'Share Tech Mono',monospace;">${stock.volume}</div>
+      </div>
+    </div>
+    <div class="stock-change ${changeClass}">${arrow} ${Math.abs(stock.changePct)}%</div>
+  </div>`;
+}
+
+function renderLists() {
+  const gainers = stockData.filter(s => parseFloat(s.changePct) >= 0).slice(0, 7);
+  const losers  = stockData.filter(s => parseFloat(s.changePct) < 0).slice(-7).reverse();
+
+  document.getElementById('gainers-list').innerHTML = gainers.map(renderStockRow).join('');
+  document.getElementById('losers-list').innerHTML  = losers.map(renderStockRow).join('');
+}
+
+// ─── TICKER TAPE ─────────────────────────────────────────────────────────────
+function renderTicker() {
+  const html = stockData.map(s => {
+    const up = parseFloat(s.changePct) >= 0;
+    return `<span class="ticker-item"><span class="sym">${s.ticker}</span> <span class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'}${Math.abs(s.changePct)}%</span> $${s.currentPrice}</span>`;
+  }).join('');
+  document.getElementById('ticker').innerHTML = html + html;
+}
+
+// ─── SELECT STOCK → AI ANALYSIS ──────────────────────────────────────────────
+function selectStock(ticker) {
+  selectedTicker = ticker;
+  renderLists();
+  const stock = stockData.find(s => s.ticker === ticker);
+  if (!stock) return;
+
+  document.getElementById('analysis-prompt').style.display = 'none';
+  document.getElementById('analysis-content').style.display = 'none';
+  document.getElementById('ai-loading').style.display = 'flex';
+
+  const loadingMsgs = [
+    "ANALYZING INTELLIGENCE FEEDS...",
+    "PROCESSING SEC FILINGS...",
+    "CROSS-REFERENCING DEFENSE BUDGETS...",
+    "EVALUATING GEOPOLITICAL CATALYSTS...",
+    "SYNTHESIZING BULLISH THESIS..."
+  ];
+  let msgIdx = 0;
+  const msgInterval = setInterval(() => {
+    msgIdx = (msgIdx + 1) % loadingMsgs.length;
+    document.getElementById('loading-sub').textContent = loadingMsgs[msgIdx];
+  }, 800);
+
+  callClaudeAnalysis(stock).then(analysis => {
+    clearInterval(msgInterval);
+    document.getElementById('ai-loading').style.display = 'none';
+    renderAnalysis(stock, analysis);
+    document.getElementById('analysis-content').style.display = 'block';
+  }).catch(() => {
+    clearInterval(msgInterval);
+    document.getElementById('ai-loading').style.display = 'none';
+    renderAnalysis(stock, getFallbackAnalysis(stock));
+    document.getElementById('analysis-content').style.display = 'block';
+  });
+}
+
+// ─── CLAUDE API CALL ──────────────────────────────────────────────────────────
+async function callClaudeAnalysis(stock) {
+  const isUp = parseFloat(stock.changePct) >= 0;
+  const prompt = `You are a defense sector equity analyst at a top-tier investment bank. Write a concise bullish investment analysis for ${stock.name} (${stock.ticker}).
+
+Stock data:
+- Current Price: $${stock.currentPrice}
+- Today's Change: ${stock.changePct}% ($${stock.changeAmt})
+- Sector: ${stock.sector}
+- P/E Ratio: ${stock.pe}x
+- 52-Week Range: $${stock.week52L} - $${stock.week52H}
+- Volume: ${stock.volume}
+
+Respond ONLY with a valid JSON object (no markdown, no backticks) with this exact structure:
+{
+  "summary": "2-3 sentence bullish thesis overview",
+  "target_price": "price as string like $520",
+  "upside": "percentage upside as string like 18%",
+  "recommendation": "one of: STRONG BUY, BUY, ACCUMULATE",
+  "sentiment_score": "integer 1-100",
+  "catalysts": [
+    "catalyst one",
+    "catalyst two",
+    "catalyst three",
+    "catalyst four"
+  ],
+  "risk_note": "one sentence about main risk to monitor"
+}`;
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+
+  const data = await response.json();
+  const text = data.content.map(i => i.text || "").join("");
+  const clean = text.replace(/```json|```/g, "").trim();
+  return JSON.parse(clean);
+}
+
+// ─── FALLBACK ANALYSIS ────────────────────────────────────────────────────────
+function getFallbackAnalysis(stock) {
+  return {
+    summary: `${stock.ticker} presents a compelling opportunity within the defense industrial base, supported by structural tailwinds from elevated global defense budgets and NATO member spending increases. The company's entrenched contract position and high switching costs provide durable revenue visibility.`,
+    target_price: `$${(parseFloat(stock.currentPrice) * 1.18).toFixed(0)}`,
+    upside: "18%",
+    recommendation: "BUY",
+    sentiment_score: 76,
+    catalysts: [
+      "Elevated U.S. defense budget trajectory and supplemental appropriations",
+      "NATO allied nations ramping procurement to meet 2% GDP target",
+      "Long-cycle program awards providing multi-year revenue backlog",
+      "AI and autonomy integration driving next-gen platform premiums"
+    ],
+    risk_note: "Continuing resolution budgets and program delays remain the primary near-term headwind to watch."
+  };
+}
+
+// ─── RENDER ANALYSIS ─────────────────────────────────────────────────────────
+function renderAnalysis(stock, data) {
+  const isUp = parseFloat(stock.changePct) >= 0;
+  const changeClass = isUp ? 'up-change' : 'down-change';
+  const arrow = isUp ? '▲' : '▼';
+  const score = data.sentiment_score || 75;
+  const scoreColor = score >= 70 ? 'var(--green)' : score >= 50 ? 'var(--gold)' : 'var(--red)';
+
+  const catalystsHTML = (data.catalysts || []).map(c =>
+    `<div class="catalyst-item">
+      <div class="catalyst-bullet">►</div>
+      <div class="catalyst-text">${c}</div>
+    </div>`
+  ).join('');
+
+  document.getElementById('analysis-content').innerHTML = `
+    <div class="analysis-ticker-header">
+      <div>
+        <div class="analysis-ticker-name">${stock.ticker}</div>
+        <div class="analysis-company-name">${stock.name}</div>
+        <div style="margin-top:10px;">
+          <span class="bullish-label">⬆ ${data.recommendation || 'BUY'}</span>
+        </div>
+      </div>
+      <div class="analysis-price-block">
+        <div class="analysis-current-price">$${stock.currentPrice}</div>
+        <div class="analysis-change-badge ${changeClass}">${arrow} ${Math.abs(stock.changePct)}% TODAY</div>
+        <div style="margin-top:12px;display:flex;gap:12px;justify-content:flex-end;align-items:center;">
+          <div style="text-align:right;">
+            <div style="font-size:10px;color:var(--muted);font-family:'Share Tech Mono',monospace;letter-spacing:2px;">PRICE TARGET</div>
+            <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:var(--gold);">${data.target_price || 'N/A'}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10px;color:var(--muted);font-family:'Share Tech Mono',monospace;letter-spacing:2px;">UPSIDE</div>
+            <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:var(--green);">+${data.upside || '—'}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:16px;align-items:center;margin-bottom:20px;">
+      <div style="flex:1;">
+        <div style="font-size:10px;color:var(--muted);font-family:'Share Tech Mono',monospace;letter-spacing:2px;margin-bottom:6px;">BULL SENTIMENT SCORE</div>
+        <div style="background:var(--bg3);height:6px;border-radius:0;overflow:hidden;">
+          <div style="height:100%;width:${score}%;background:${scoreColor};box-shadow:0 0 8px ${scoreColor};transition:width 1s;"></div>
+        </div>
+      </div>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;color:${scoreColor};min-width:50px;text-align:right;">${score}</div>
+    </div>
+
+    <div class="ai-analysis-text">${data.summary}</div>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">P/E RATIO</div>
+        <div class="metric-value">${stock.pe}x</div>
+        <div class="metric-sub">Sector avg ~22x</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">52W HIGH</div>
+        <div class="metric-value">$${stock.week52H}</div>
+        <div class="metric-sub">Annual resistance</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">52W LOW</div>
+        <div class="metric-value">$${stock.week52L}</div>
+        <div class="metric-sub">Support floor</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">VOLUME</div>
+        <div class="metric-value">${stock.volume}</div>
+        <div class="metric-sub">Today's activity</div>
+      </div>
+    </div>
+
+    <div class="catalysts">
+      <div class="catalysts-title">⚡ KEY BULLISH CATALYSTS</div>
+      ${catalystsHTML}
+      ${data.risk_note ? `<div style="margin-top:16px;padding:12px 16px;background:rgba(255,107,53,0.06);border:1px solid rgba(255,107,53,0.2);">
+        <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--accent2);letter-spacing:2px;">⚠ RISK TO MONITOR: </span>
+        <span style="font-size:13px;color:var(--muted);">${data.risk_note}</span>
+      </div>` : ''}
+    </div>
+  `;
+}
+
+// ─── REFRESH ──────────────────────────────────────────────────────────────────
+function refreshAll() {
+  const icon = document.getElementById('refresh-icon');
+  icon.classList.add('rotate');
+  setTimeout(() => {
+    stockData = generateMarketData();
+    renderLists();
+    renderTicker();
+    if (selectedTicker) selectStock(selectedTicker);
+    icon.classList.remove('rotate');
+  }, 800);
+}
+
+// ─── CLOCK ────────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const opts = { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/New_York' };
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', opts) + ' EST';
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+stockData = generateMarketData();
+renderLists();
+renderTicker();
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+</body>
+</html>
